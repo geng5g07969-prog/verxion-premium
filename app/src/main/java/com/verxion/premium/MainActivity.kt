@@ -2,6 +2,7 @@ package com.verxion.premium
 
 import android.app.Activity
 import android.app.DownloadManager
+import android.content.ClipboardManager
 import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
@@ -15,12 +16,16 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
+import java.net.HttpURLConnection
+import java.net.URL
 
 class MainActivity : Activity() {
     private lateinit var status: TextView
+    private lateinit var input: EditText
     private val handler = Handler(Looper.getMainLooper())
     private var downloadId = -1L
     private var fileName = ""
+    private var attempt = 0
 
     private val checker = object : Runnable {
         override fun run() {
@@ -36,24 +41,14 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
             setTextColor(Color.rgb(0, 150, 255))
         }
-        val input = EditText(this).apply {
+        input = EditText(this).apply {
             hint = "Tempel link file (https://...)"
             isSingleLine = true
             setTextColor(Color.WHITE)
             setHintTextColor(Color.GRAY)
         }
-        val button = Button(this).apply { text = "Unduh" }
-        button.setOnClickListener { download(input.text.toString().trim()) }
-        val list = Button(this).apply { text = "Lihat unduhan" }
-        list.setOnClickListener {
-            try {
-                startActivity(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS))
-            } catch (e: Exception) {
-                status.text = "Daftar unduhan tidak bisa dibuka"
-            }
-        }
         status = TextView(this).apply {
-            text = "Versi 0.3 - siap"
+            text = "Versi 0.4 - siap"
             textSize = 18f
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
@@ -66,27 +61,81 @@ class MainActivity : Activity() {
             setBackgroundColor(Color.BLACK)
             addView(title)
             addView(input)
-            addView(button)
-            addView(list)
+            addView(button("Tempel") { paste() })
+            addView(button("Hapus") { input.setText("") })
+            addView(button("Unduh") { check(input.text.toString().trim()) })
+            addView(button("Lihat unduhan") { openList() })
             addView(status)
         })
     }
 
-    private fun download(url: String) {
+    private fun button(label: String, action: () -> Unit) = Button(this).apply {
+        text = label
+        setOnClickListener { action() }
+    }
+
+    private fun paste() {
+        val clip = getSystemService(ClipboardManager::class.java).primaryClip
+        val value = if (clip != null && clip.itemCount > 0) clip.getItemAt(0).text else null
+        if (value == null) status.text = "Belum ada link yang disalin"
+        else input.setText(value.toString().trim())
+    }
+
+    private fun openList() {
+        try {
+            startActivity(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS))
+        } catch (e: Exception) {
+            status.text = "Daftar unduhan tidak bisa dibuka"
+        }
+    }
+
+    // Tanya server dulu isinya apa, baru unduh
+    private fun check(url: String) {
         handler.removeCallbacks(checker)
+        val current = ++attempt
         if (!url.startsWith("https://")) {
             status.text = "Link harus diawali https://"
             return
         }
+        status.text = "Memeriksa link..."
+        Thread {
+            try {
+                val connection = URL(url).openConnection() as HttpURLConnection
+                connection.connectTimeout = 15000
+                connection.readTimeout = 15000
+                val code = connection.responseCode
+                val type = connection.contentType
+                val disposition = connection.getHeaderField("Content-Disposition")
+                val finalUrl = connection.url.toString()
+                connection.disconnect()
+                runOnUiThread {
+                    if (current != attempt) return@runOnUiThread
+                    if (code >= 400) {
+                        status.text = "Link ditolak server, kode $code"
+                    } else if (type?.startsWith("text/html") == true) {
+                        status.text = "Ini halaman web, bukan file"
+                    } else {
+                        download(url, URLUtil.guessFileName(finalUrl, disposition, type))
+                    }
+                }
+            } catch (e: Exception) {
+                runOnUiThread {
+                    if (current == attempt) status.text = "Link tidak bisa diperiksa"
+                }
+            }
+        }.start()
+    }
+
+    private fun download(url: String, name: String) {
         try {
-            fileName = URLUtil.guessFileName(url, null, null)
+            fileName = name
             val request = DownloadManager.Request(Uri.parse(url))
-                .setTitle(fileName)
+                .setTitle(name)
                 .setNotificationVisibility(
                     DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
+                .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name)
             downloadId = getSystemService(DownloadManager::class.java).enqueue(request)
-            status.text = "Memulai: $fileName"
+            status.text = "Memulai: $name"
             handler.post(checker)
         } catch (e: Exception) {
             status.text = "Gagal: ${e.message}"
