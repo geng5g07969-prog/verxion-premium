@@ -2,7 +2,10 @@ const VERSION = "1.0.0";
 const JSON_HEADERS = {
   "Content-Type": "application/json; charset=utf-8",
   "Cache-Control": "no-store",
-  "X-Content-Type-Options": "nosniff"
+  "X-Content-Type-Options": "nosniff",
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type"
 };
 function response(data, status = 200) {
   return new Response(JSON.stringify(data, null, 2), { status, headers: JSON_HEADERS });
@@ -19,6 +22,7 @@ function isAllowedHost(host, env) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: JSON_HEADERS });
     try {
       if (request.method === "GET" && url.pathname === "/health") {
         return response({ success: true, service: "VERXION Premium Backend", status: "online", version: VERSION });
