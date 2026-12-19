@@ -2,3 +2,6 @@ name = "verxio-backend-2"
 main = "worker.js"
 compatibility_date = "2026-12-19"
 workers_dev = true
+
+[vars]
+ALLOWED_HOSTS = "github.com,raw.githubusercontent.com,objects.githubusercontent.com,upload.wikimedia.org,archive.org,ia801400.us.archive.org,storage.googleapis.com,dl.google.com,commons.wikimedia.org"
