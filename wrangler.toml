@@ -4,4 +4,4 @@ compatibility_date = "2026-12-19"
 workers_dev = true
 
 [vars]
-ALLOWED_HOSTS = "github.com,raw.githubusercontent.com,objects.githubusercontent.com,upload.wikimedia.org,archive.org,ia801400.us.archive.org,storage.googleapis.com,dl.google.com,commons.wikimedia.org"
+ALLOWED_HOSTS = "github.com,raw.githubusercontent.com,objects.githubusercontent.com,upload.wikimedia.org,archive.org,ia801400.us.archive.org,storage.googleapis.com,dl.google.com,commons.wikimedia.org,images-assets.nasa.gov,svs.gsfc.nasa.gov,photojournal.jpl.nasa.gov,images.nasa.gov,visibleearth.nasa.gov,eoimages.gsfc.nasa.gov,cdn.pixabay.com,images.pexels.com,videos.pexels.com"
