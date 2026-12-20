@@ -56,7 +56,7 @@ export default {
         const type = upstream.headers.get("content-type") || "";
         if (type.includes("text/html")) return response({ success: false, error: "Source is a web page, not a direct file" }, 415);
         const length = Number(upstream.headers.get("content-length") || 0);
-        if (length > 104857600) return response({ success: false, error: "File exceeds 100 MB proxy limit" }, 413);
+        if (length > 524288000) return response({ success: false, error: "File exceeds 500 MB proxy limit" }, 413);
         const name = (target.pathname.split("/").filter(Boolean).pop() || "verxion-download.bin").replace(/[^A-Za-z0-9._-]/g, "_");
         const headers = new Headers(JSON_HEADERS);
         headers.set("Content-Type", type || "application/octet-stream");
