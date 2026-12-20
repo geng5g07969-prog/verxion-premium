@@ -51,7 +51,7 @@ export default {
         if (target.protocol !== "https:") return response({ success: false, error: "Only HTTPS URLs are accepted" }, 400);
         if (target.username || target.password || !isValidHost(target.hostname)) return response({ success: false, error: "URL host or credentials are not allowed" }, 400);
         if (!isAllowedHost(target.hostname, env)) return response({ success: false, status: "review_required", error: "Source domain is not on the approved list" }, 403);
-        const upstream = await fetch(target.toString(), { redirect: "follow" });
+        const upstream = await fetch(target.toString(), { redirect: "follow", headers: { "User-Agent": "VERXION-Premium-Backend/1.0 (https://verxio-backend-2.verxion47.workers.dev)" } });
         if (!upstream.ok || !upstream.body) return response({ success: false, error: "Source fetch failed", status: upstream.status }, 502);
         const type = upstream.headers.get("content-type") || "";
         if (type.includes("text/html")) return response({ success: false, error: "Source is a web page, not a direct file" }, 415);
